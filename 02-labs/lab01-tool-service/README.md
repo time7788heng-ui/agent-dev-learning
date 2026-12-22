@@ -1,0 +1,125 @@
+# Lab01 最小工具服务
+
+## 目标
+用 FastAPI + Pydantic 暴露两个文件工具端点，带 Schema 校验和 workspace 路径边界检查。
+
+## 整体结构
+
+```text
+lab01-tool-service\
+├── README.md
+├── NOTES.md
+├── requirements.txt
+├── app\
+│   ├── __init__.py
+│   ├── main.py
+│   └── schemas.py
+└── workspace\
+    └── .gitkeep
+```
+
+## 每个文件的作用
+
+| 文件               | 作用                                                         |
+| ------------------ | ------------------------------------------------------------ |
+| `requirements.txt` | 锁定依赖：fastapi、uvicorn、pydantic                         |
+| `app\__init__.py`  | 让 `app` 成为可导入的 Python 包                              |
+| `app\schemas.py`   | 定义请求/响应的 Pydantic Schema，负责参数形状校验            |
+| `app\main.py`      | FastAPI 入口：注册端点、执行 workspace 路径边界检查、读写文件 |
+| `workspace\`       | 工具实际操作的隔离目录，防止直接读写项目其他位置             |
+| `NOTES.md`         | 设计取舍、踩坑、限制与后续改进                               |
+
+## 调用关系
+
+```mermaid
+flowchart LR
+    A[浏览器 /docs 或 HTTP 请求] --> B[FastAPI main.py]
+    B --> C[Pydantic schema 校验]
+    C -->|422| D[返回校验失败]
+    C -->|通过| E[safe_path 检查]
+    E -->|越界 400| D
+    E -->|合法| F[读写 workspace 文件]
+    F --> G[Response Schema 序列化并返回]
+```
+
+## 如何构建
+
+1. 创建目录和空文件。
+2. 写 `requirements.txt`。
+3. 写 `app\schemas.py` 定义 `ReadFileRequest / WriteFileRequest` 等模型。
+4. 写 `app\main.py`，创建 FastAPI app，注册 `/tools/read_file`、`/tools/write_file`，并加 `safe_path()`。
+5. 建虚拟环境并安装依赖。
+
+## 如何运行（Windows PowerShell）
+
+```powershell
+cd 02-labs\lab01-tool-service
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+
+打开：
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+停止服务：终端按 `Ctrl + C`。
+
+## 如何测试
+
+### 1. 正常写入
+POST `/tools/write_file`
+
+```json
+{
+  "path": "hello.txt",
+  "content": "hello agent"
+}
+```
+
+预期：200，返回 `bytes_written`。
+
+### 2. 正常读取
+POST `/tools/read_file`
+
+```json
+{
+  "path": "hello.txt"
+}
+```
+
+预期：200，`content` 为 `hello agent`。
+
+### 3. 越界路径
+POST `/tools/read_file`
+
+```json
+{
+  "path": "../app/main.py"
+}
+```
+
+预期：400，`path escapes workspace`。
+
+### 4. 缺字段
+POST `/tools/read_file`
+
+```json
+{}
+```
+
+预期：422，Pydantic/FastAPI 校验失败。
+
+## 当前限制
+
+- 只有读写两个工具，没有删除/执行命令。
+- 路径安全只在 `safe_path()` 里做，还没有统一权限策略。
+- 没有 Trace 记录和自动化测试。
+
+## 关联
+
+- 概念：[messages-and-tokens](../../../01-concepts/01-python-engineering/messages-and-tokens.md)
+- 概念：[pydantic-schema](../../../01-concepts/01-python-engineering/pydantic-schema.md)
+- 执行日志：[2026-12-22-lab01-tool-service](../../../03-execution-logs/2026-12-22-lab01-tool-service.md)
