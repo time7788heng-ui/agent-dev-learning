@@ -1,3 +1,5 @@
+#Python 标准库 pathlib里的 Path 类
+
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -8,7 +10,7 @@ from app.schemas import (
     WriteFileRequest,
     WriteFileResponse,
 )
-
+##必须是规范化的绝对路径
 WORKSPACE = (Path(__file__).resolve().parent.parent / "workspace").resolve()
 WORKSPACE.mkdir(exist_ok=True)
 

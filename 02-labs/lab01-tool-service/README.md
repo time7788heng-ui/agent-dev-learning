@@ -5,7 +5,7 @@
 
 ## 整体结构
 
-```text
+```t
 lab01-tool-service\
 ├── README.md
 ├── NOTES.md
@@ -52,6 +52,13 @@ flowchart LR
 
 ## 如何运行（Windows PowerShell）
 
+### 用本地虚拟环境启动
+
+```bash
+cd D:\A\github_project\agent-dev-learning\02-labs\lab01-tool-service
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+
 ```powershell
 cd 02-labs\lab01-tool-service
 python -m venv .venv
@@ -66,6 +73,20 @@ http://127.0.0.1:8000/docs
 ```
 
 停止服务：终端按 `Ctrl + C`。
+
+### 用 Docker 启动
+
+单行命令，直接复制最稳：
+
+```powershell
+docker run --rm -p 8000:8000 -v "${PWD}\workspace:/app/workspace" lab01-tool-service
+```
+
+打开
+
+```
+http://127.0.0.1:8000/docs
+```
 
 ## 如何测试
 
