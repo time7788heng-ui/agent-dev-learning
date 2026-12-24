@@ -88,6 +88,52 @@ docker run --rm -p 8000:8000 -v "${PWD}\workspace:/app/workspace" lab01-tool-ser
 http://127.0.0.1:8000/docs
 ```
 
+### 如何选择
+
+#### 1. 环境复现：把“在我电脑上能跑”变成“在哪都能跑”
+
+本地 `.venv` 依赖你电脑上的 Python 版本、系统环境、已装依赖。换一台机器，可能：
+
+- Python 版本不同，Pydantic/FastAPI 行为有差异
+- 依赖版本漂移，接口行为变化
+- 系统缺少某些库或路径规则不同
+
+Docker 把 `python:3.12-slim + requirements.txt + app 代码` 冻进镜像。目标机器只要装了 Docker，`docker build` 或 `docker load` 之后，运行结果一致。
+
+**对应面试题**：“你怎么保证 Agent 工具环境一致、可复现？” → 镜像 + 依赖锁定 + `.dockerignore` 排除本地污染。
+
+#### 2. 隔离边界：工具不该直接碰你的整个电脑
+
+Agent 的工具会读写文件、执行命令。如果不隔离，模型传一个越界路径、写错文件，可能直接污染你的项目甚至系统。
+
+Lab01 里已经有两层边界：
+
+- 代码层：`safe_path()` 限制路径必须在 `workspace` 内
+- 容器层：容器有自己的文件系统，`/app/workspace` 和宿主机隔离；只有你显式 `-v` 挂载的目录才共享
+
+你写的：
+
+```powershell
+-v "${PWD}\workspace:/app/workspace"
+```
+
+意思就是：**只允许容器内工具写这个挂载目录，容器其他部分不碰你本机项目。** 这就是后面 Harness 沙箱思想的雏形。
+
+**对应面试题**：“工具执行怎么隔离？” → Docker 容器 + 只挂载 workspace + 路径校验 + 后续加非 root、只读文件系统、网络限制、超时。
+
+#### 3. 交付与部署单元：别人拿到就能运行
+
+部署到服务器时，你交付的不是“请先装 Python 3.12、pip install 这些包”，而是一个镜像 + 一条运行命令。CI、服务器、其他机器都能用同一套方式启动。
+
+#### 4. 为阶段五 Harness 沙箱打底
+
+阶段五会学 OpenHarness 的权限、审批、沙箱。Docker 是那个方向的入门：先理解**镜像/容器/端口映射/卷挂载/隔离边界**，再学更细的权限决策和资源限制。
+
+同时要清醒：**Docker 不是完整安全沙箱**。默认容器仍可能共享内核、有网络、有权限。真正生产级还要非 root、只读挂载、资源配额、网络限制、超时销毁。这一点写进笔记，面试时能体现工程判断。
+
+- **开发循环**：本地 `.venv` 改代码 → 测接口 → 跑测试
+- **里程碑/收尾**：`docker build` → `docker run` → 再跑一遍关键测试 → 记录到执行日志
+
 ## 如何测试
 
 ### 1. 正常写入
@@ -141,6 +187,4 @@ POST `/tools/read_file`
 
 ## 关联
 
-- 概念：[messages-and-tokens](../../../01-concepts/01-python-engineering/messages-and-tokens.md)
-- 概念：[pydantic-schema](../../../01-concepts/01-python-engineering/pydantic-schema.md)
 - 执行日志：[2026-12-22-lab01-tool-service](../../../03-execution-logs/2026-12-22-lab01-tool-service.md)

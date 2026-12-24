@@ -1,0 +1,13 @@
+from enum import Enum
+
+
+class State(str, Enum):
+    INIT = "INIT"
+    PLANNING = "PLANNING"
+    EXECUTING_TOOL = "EXECUTING_TOOL"
+    OBSERVING = "OBSERVING"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+
+
+TERMINAL_STATES = {State.COMPLETED, State.FAILED}

@@ -246,3 +246,8 @@ site/
 !.env.example
 !**/.gitkeep
 !**/README.md
+
+# ===== 运行时生成物 =====
+02-labs/lab02-min-harness/workspace/output.txt
+02-labs/lab02-min-harness/traces/*.jsonl
+02-labs/lab02-min-harness/checkpoints/*.json
